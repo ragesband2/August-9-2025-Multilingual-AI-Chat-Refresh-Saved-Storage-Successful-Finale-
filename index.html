@@ -1,0 +1,929 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Multilingual AI Chat</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #1a2a6c, #b21f1f, #fdbb2d);
+            color: #fff;
+            height: 100vh;
+            overflow: hidden;
+        }
+        
+        .container {
+            display: flex;
+            height: 100vh;
+        }
+        
+        /* Left Sidebar - Language Flags */
+        .sidebar {
+            width: 80px;
+            background: rgba(0, 0, 0, 0.3);
+            padding: 20px 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            overflow-y: auto;
+        }
+        
+        .flag {
+            font-size: 2rem;
+            margin: 15px 0;
+            cursor: pointer;
+            transition: transform 0.3s;
+        }
+        
+        .flag:hover {
+            transform: scale(1.2);
+        }
+        
+        .flag.active {
+            border: 2px solid #fff;
+            border-radius: 50%;
+            padding: 5px;
+        }
+        
+        /* Main Content */
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        /* Header */
+        .header {
+            background: rgba(0, 0, 0, 0.2);
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .jowas-counter {
+            background: rgba(255, 255, 255, 0.2);
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-weight: bold;
+        }
+        
+        .menu-toggle {
+            font-size: 1.5rem;
+            cursor: pointer;
+        }
+        
+        /* Chat Area */
+        .chat-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            padding: 20px;
+            overflow-y: auto;
+        }
+        
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 10px 0;
+        }
+        
+        .message {
+            max-width: 70%;
+            margin-bottom: 15px;
+            padding: 12px 15px;
+            border-radius: 18px;
+            position: relative;
+            line-height: 1.4;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .user-message {
+            background: rgba(255, 255, 255, 0.2);
+            align-self: flex-end;
+            margin-left: auto;
+            border-bottom-right-radius: 5px;
+        }
+        
+        .user-message:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: scale(1.02);
+        }
+        
+        .user-message.selected {
+            background: rgba(100, 200, 255, 0.4);
+            border: 2px solid #fff;
+            box-shadow: 0 0 10px rgba(100, 200, 255, 0.8);
+        }
+        
+        .ai-message {
+            background: rgba(0, 0, 0, 0.3);
+            align-self: flex-start;
+            border-bottom-left-radius: 5px;
+        }
+        
+        .message-time {
+            font-size: 0.7rem;
+            opacity: 0.7;
+            margin-top: 5px;
+            text-align: right;
+        }
+        
+        /* Input Area */
+        .input-area {
+            display: flex;
+            padding: 15px;
+            background: rgba(0, 0, 0, 0.2);
+        }
+        
+        .message-input {
+            flex: 1;
+            padding: 12px 15px;
+            border: none;
+            border-radius: 20px;
+            background: rgba(255, 255, 255, 0.9);
+            color: #333;
+            font-size: 1rem;
+        }
+        
+        .send-btn {
+            margin-left: 10px;
+            background: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 45px;
+            height: 45px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        /* Dropdown Menu */
+        .dropdown-menu {
+            position: absolute;
+            top: 60px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.8);
+            border-radius: 10px;
+            width: 250px;
+            max-height: 400px;
+            overflow-y: auto;
+            z-index: 1000;
+            display: none;
+        }
+        
+        .dropdown-menu.active {
+            display: block;
+        }
+        
+        .dropdown-header {
+            padding: 15px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+            font-weight: bold;
+        }
+        
+        .chat-history-item {
+            padding: 12px 15px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        
+        .chat-history-item:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+        
+        .chat-history-language {
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        
+        .chat-history-preview {
+            font-size: 0.8rem;
+            opacity: 0.8;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        
+        /* Notification */
+        .notification {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.8);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 20px;
+            z-index: 1001;
+            display: none;
+        }
+        
+        /* Voice indicator */
+        .voice-indicator {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.8);
+            padding: 20px;
+            border-radius: 15px;
+            display: none;
+            z-index: 1002;
+            text-align: center;
+        }
+        
+        .voice-indicator i {
+            font-size: 3rem;
+            color: #4CAF50;
+            animation: pulse 1.5s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.2); }
+            100% { transform: scale(1); }
+        }
+        
+        /* Auto-save indicator */
+        .auto-save-indicator {
+            position: fixed;
+            bottom: 70px;
+            right: 20px;
+            background: rgba(76, 175, 80, 0.8);
+            color: white;
+            padding: 8px 12px;
+            border-radius: 15px;
+            font-size: 0.8rem;
+            z-index: 1001;
+            display: none;
+            animation: fadeInOut 2s;
+        }
+        
+        @keyframes fadeInOut {
+            0% { opacity: 0; }
+            10% { opacity: 1; }
+            90% { opacity: 1; }
+            100% { opacity: 0; }
+        }
+        
+        /* Storage status indicator */
+        .storage-status {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 5px 10px;
+            border-radius: 10px;
+            font-size: 0.7rem;
+            z-index: 1001;
+        }
+        
+        .storage-status.good {
+            color: #4CAF50;
+        }
+        
+        .storage-status.warning {
+            color: #FFC107;
+        }
+        
+        .storage-status.error {
+            color: #F44336;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Left Sidebar with Language Flags -->
+        <div class="sidebar">
+            <div class="flag active" data-lang="en" title="English">🇺🇸</div>
+            <div class="flag" data-lang="es" title="Spanish">🇪🇸</div>
+            <div class="flag" data-lang="fr" title="French">🇫🇷</div>
+            <div class="flag" data-lang="de" title="German">🇩🇪</div>
+            <div class="flag" data-lang="it" title="Italian">🇮🇹</div>
+            <div class="flag" data-lang="pt" title="Portuguese">🇵🇹</div>
+            <div class="flag" data-lang="ru" title="Russian">🇷🇺</div>
+            <div class="flag" data-lang="ja" title="Japanese">🇯🇵</div>
+            <div class="flag" data-lang="ko" title="Korean">🇰🇷</div>
+            <div class="flag" data-lang="zh" title="Chinese">🇨🇳</div>
+            <div class="flag" data-lang="ar" title="Arabic">🇸🇦</div>
+            <div class="flag" data-lang="hi" title="Hindi">🇮🇳</div>
+            <div class="flag" data-lang="tl" title="Filipino">🇵🇭</div>
+        </div>
+        
+        <!-- Main Content -->
+        <div class="main-content">
+            <!-- Header -->
+            <div class="header">
+                <div class="jowas-counter">
+                    <i class="fas fa-heart"></i> Jowas: <span id="jowas-count">0</span>
+                </div>
+                <div class="menu-toggle" id="menu-toggle">
+                    <i class="fas fa-bars"></i>
+                </div>
+            </div>
+            
+            <!-- Chat Container -->
+            <div class="chat-container">
+                <div class="chat-messages" id="chat-messages">
+                    <!-- Messages will be added here dynamically -->
+                </div>
+                
+                <!-- Input Area -->
+                <div class="input-area">
+                    <input type="text" class="message-input" id="message-input" placeholder="Type a message...">
+                    <button class="send-btn" id="send-btn">
+                        <i class="fas fa-paper-plane"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Dropdown Menu for Chat History -->
+    <div class="dropdown-menu" id="dropdown-menu">
+        <div class="dropdown-header">
+            <i class="fas fa-history"></i> Chat History
+        </div>
+        <div id="chat-history-list">
+            <!-- Chat history items will be added here dynamically -->
+        </div>
+    </div>
+    
+    <!-- Notification -->
+    <div class="notification" id="notification"></div>
+    
+    <!-- Voice Indicator -->
+    <div class="voice-indicator" id="voice-indicator">
+        <i class="fas fa-microphone"></i>
+        <p>AI Speaking...</p>
+    </div>
+    
+    <!-- Auto-save Indicator -->
+    <div class="auto-save-indicator" id="auto-save-indicator">
+        <i class="fas fa-save"></i> Chat Saved
+    </div>
+    
+    <!-- Storage Status Indicator -->
+    <div class="storage-status good" id="storage-status">
+        <i class="fas fa-database"></i> Storage: OK
+    </div>
+
+    <script>
+        // DOM Elements
+        const messageInput = document.getElementById('message-input');
+        const sendBtn = document.getElementById('send-btn');
+        const chatMessages = document.getElementById('chat-messages');
+        const menuToggle = document.getElementById('menu-toggle');
+        const dropdownMenu = document.getElementById('dropdown-menu');
+        const chatHistoryList = document.getElementById('chat-history-list');
+        const jowasCount = document.getElementById('jowas-count');
+        const flags = document.querySelectorAll('.flag');
+        const notification = document.getElementById('notification');
+        const voiceIndicator = document.getElementById('voice-indicator');
+        const autoSaveIndicator = document.getElementById('auto-save-indicator');
+        const storageStatus = document.getElementById('storage-status');
+        
+        // State
+        let currentLanguage = 'en';
+        let conversations = {};
+        let jowas = 0;
+        let selectedUserMessage = null;
+        
+        // Language names for display
+        const languageNames = {
+            en: 'English',
+            es: 'Spanish',
+            fr: 'French',
+            de: 'German',
+            it: 'Italian',
+            pt: 'Portuguese',
+            ru: 'Russian',
+            ja: 'Japanese',
+            ko: 'Korean',
+            zh: 'Chinese',
+            ar: 'Arabic',
+            hi: 'Hindi',
+            tl: 'Filipino'
+        };
+        
+        // Initialize app
+        function init() {
+            // Check localStorage availability
+            checkStorageAvailability();
+            
+            // Load data from localStorage
+            loadFromLocalStorage();
+            
+            // Update UI
+            updateJowasCounter();
+            loadChatHistory();
+            setupEventListeners();
+            
+            // Add welcome message if needed
+            if (!conversations[currentLanguage] || conversations[currentLanguage].length === 0) {
+                addAIMessage(getWelcomeMessage());
+                saveToLocalStorage(); // Save welcome message
+            }
+            
+            // Auto-save every 5 seconds
+            setInterval(() => {
+                saveToLocalStorage();
+                showAutoSaveIndicator();
+            }, 5000);
+            
+            // Initial save to ensure data is stored
+            saveToLocalStorage();
+        }
+        
+        // Check localStorage availability
+        function checkStorageAvailability() {
+            try {
+                const testKey = '__test__';
+                localStorage.setItem(testKey, testKey);
+                localStorage.removeItem(testKey);
+                updateStorageStatus('good', 'Storage: OK');
+            } catch (e) {
+                updateStorageStatus('error', 'Storage: Error');
+                showNotification("Local storage is not available. Your chats won't be saved.");
+            }
+        }
+        
+        // Update storage status indicator
+        function updateStorageStatus(status, text) {
+            storageStatus.className = `storage-status ${status}`;
+            storageStatus.innerHTML = `<i class="fas fa-database"></i> ${text}`;
+        }
+        
+        // Setup event listeners
+        function setupEventListeners() {
+            sendBtn.addEventListener('click', sendMessage);
+            messageInput.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') sendMessage();
+            });
+            
+            menuToggle.addEventListener('click', toggleDropdown);
+            
+            // Spacebar for voice
+            document.addEventListener('keydown', (e) => {
+                if (e.code === 'Space' && e.target === document.body) {
+                    e.preventDefault();
+                    if (selectedUserMessage) {
+                        speakSelectedUserMessage();
+                    } else {
+                        speakLastAIMessage();
+                    }
+                }
+            });
+            
+            // Flag selection
+            flags.forEach(flag => {
+                flag.addEventListener('click', () => {
+                    selectLanguage(flag.dataset.lang);
+                });
+            });
+            
+            // Close dropdown when clicking outside
+            document.addEventListener('click', (e) => {
+                if (!dropdownMenu.contains(e.target) && e.target !== menuToggle) {
+                    dropdownMenu.classList.remove('active');
+                }
+            });
+            
+            // Save before unload
+            window.addEventListener('beforeunload', () => {
+                saveToLocalStorage();
+            });
+        }
+        
+        // Load data from localStorage
+        function loadFromLocalStorage() {
+            try {
+                const savedConversations = localStorage.getItem('multilingual-chat-conversations');
+                const savedJowas = localStorage.getItem('multilingual-chat-jowas');
+                const savedLanguage = localStorage.getItem('multilingual-chat-language');
+                
+                if (savedConversations) {
+                    conversations = JSON.parse(savedConversations);
+                    console.log("Loaded conversations:", conversations);
+                } else {
+                    console.log("No saved conversations found");
+                }
+                
+                if (savedJowas) {
+                    jowas = parseInt(savedJowas);
+                    console.log("Loaded jowas count:", jowas);
+                }
+                
+                if (savedLanguage) {
+                    currentLanguage = savedLanguage;
+                    console.log("Loaded current language:", currentLanguage);
+                    updateActiveFlag();
+                }
+                
+                // Load current conversation
+                loadCurrentConversation();
+                
+                // Update storage status
+                updateStorageStatus('good', 'Storage: Loaded');
+            } catch (error) {
+                console.error("Error loading from localStorage:", error);
+                showNotification("Error loading saved data");
+                updateStorageStatus('error', 'Storage: Error');
+            }
+        }
+        
+        // Save data to localStorage
+        function saveToLocalStorage() {
+            try {
+                localStorage.setItem('multilingual-chat-conversations', JSON.stringify(conversations));
+                localStorage.setItem('multilingual-chat-jowas', jowas.toString());
+                localStorage.setItem('multilingual-chat-language', currentLanguage);
+                
+                console.log("Saved data to localStorage");
+                updateStorageStatus('good', 'Storage: Saved');
+            } catch (error) {
+                console.error("Error saving to localStorage:", error);
+                showNotification("Error saving data");
+                updateStorageStatus('error', 'Storage: Error');
+            }
+        }
+        
+        // Show auto-save indicator
+        function showAutoSaveIndicator() {
+            autoSaveIndicator.style.display = 'block';
+            setTimeout(() => {
+                autoSaveIndicator.style.display = 'none';
+            }, 2000);
+        }
+        
+        // Update jowas counter
+        function updateJowasCounter() {
+            jowasCount.textContent = jowas;
+        }
+        
+        // Toggle dropdown menu
+        function toggleDropdown() {
+            dropdownMenu.classList.toggle('active');
+            loadChatHistory(); // Reload chat history each time dropdown is opened
+        }
+        
+        // Load chat history in dropdown
+        function loadChatHistory() {
+            chatHistoryList.innerHTML = '';
+            console.log("Loading chat history, conversations:", conversations);
+            
+            let hasHistory = false;
+            
+            Object.keys(conversations).forEach(lang => {
+                if (conversations[lang] && conversations[lang].length > 0) {
+                    hasHistory = true;
+                    const lastMessage = conversations[lang][conversations[lang].length - 1];
+                    const historyItem = document.createElement('div');
+                    historyItem.className = 'chat-history-item';
+                    historyItem.innerHTML = `
+                        <div class="chat-history-language">${languageNames[lang]}</div>
+                        <div class="chat-history-preview">${lastMessage.text.substring(0, 40)}...</div>
+                    `;
+                    
+                    historyItem.addEventListener('click', () => {
+                        selectLanguage(lang);
+                        dropdownMenu.classList.remove('active');
+                    });
+                    
+                    chatHistoryList.appendChild(historyItem);
+                }
+            });
+            
+            if (!hasHistory) {
+                chatHistoryList.innerHTML = '<div class="chat-history-item">No chat history yet</div>';
+            }
+        }
+        
+        // Select language
+        function selectLanguage(lang) {
+            currentLanguage = lang;
+            updateActiveFlag();
+            loadCurrentConversation();
+            saveToLocalStorage();
+            showNotification(`Switched to ${languageNames[lang]}`);
+        }
+        
+        // Update active flag
+        function updateActiveFlag() {
+            flags.forEach(flag => {
+                flag.classList.remove('active');
+                if (flag.dataset.lang === currentLanguage) {
+                    flag.classList.add('active');
+                }
+            });
+        }
+        
+        // Load current conversation
+        function loadCurrentConversation() {
+            chatMessages.innerHTML = '';
+            selectedUserMessage = null;
+            
+            if (conversations[currentLanguage] && conversations[currentLanguage].length > 0) {
+                conversations[currentLanguage].forEach(msg => {
+                    if (msg.sender === 'user') {
+                        addUserMessage(msg.text, msg.time, false); // false = don't save again
+                    } else {
+                        addAIMessage(msg.text, msg.time, false); // false = don't save again
+                    }
+                });
+            } else {
+                addAIMessage(getWelcomeMessage());
+                saveToLocalStorage(); // Save welcome message
+            }
+        }
+        
+        // Send message
+        function sendMessage() {
+            const text = messageInput.value.trim();
+            if (!text) return;
+            
+            addUserMessage(text);
+            messageInput.value = '';
+            
+            // Save immediately after user message
+            saveToLocalStorage();
+            showAutoSaveIndicator();
+            
+            // Simulate AI processing
+            setTimeout(() => {
+                const response = generateAIResponse(text);
+                addAIMessage(response);
+                incrementJowas();
+                saveToLocalStorage();
+                showAutoSaveIndicator();
+            }, 500);
+        }
+        
+        // Add user message
+        function addUserMessage(text, time = new Date().toLocaleTimeString(), save = true) {
+            const messageEl = document.createElement('div');
+            messageEl.className = 'message user-message';
+            messageEl.innerHTML = `
+                ${text}
+                <div class="message-time">${time}</div>
+            `;
+            
+            // Add click event to select user message
+            messageEl.addEventListener('click', () => {
+                // Remove previous selection
+                if (selectedUserMessage) {
+                    selectedUserMessage.classList.remove('selected');
+                }
+                
+                // Select this message
+                messageEl.classList.add('selected');
+                selectedUserMessage = messageEl;
+                
+                showNotification("Message selected! Press spacebar to hear AI speak it.");
+            });
+            
+            chatMessages.appendChild(messageEl);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+            
+            // Save to conversation
+            if (!conversations[currentLanguage]) {
+                conversations[currentLanguage] = [];
+            }
+            conversations[currentLanguage].push({
+                sender: 'user',
+                text,
+                time
+            });
+            
+            // Save if requested
+            if (save) {
+                saveToLocalStorage();
+            }
+        }
+        
+        // Add AI message
+        function addAIMessage(text, time = new Date().toLocaleTimeString(), save = true) {
+            const messageEl = document.createElement('div');
+            messageEl.className = 'message ai-message';
+            messageEl.innerHTML = `
+                ${text}
+                <div class="message-time">${time}</div>
+            `;
+            chatMessages.appendChild(messageEl);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+            
+            // Save to conversation
+            if (!conversations[currentLanguage]) {
+                conversations[currentLanguage] = [];
+            }
+            conversations[currentLanguage].push({
+                sender: 'ai',
+                text,
+                time
+            });
+            
+            // Save if requested
+            if (save) {
+                saveToLocalStorage();
+            }
+        }
+        
+        // Generate AI response
+        function generateAIResponse(userMessage) {
+            const responses = {
+                en: [
+                    "I understand what you're saying!",
+                    "That's interesting! Tell me more.",
+                    "Thanks for sharing that with me.",
+                    "I'm processing your request...",
+                    "As an AI, I find that fascinating!"
+                ],
+                es: [
+                    "Entiendo lo que estás diciendo!",
+                    "Eso es interesante! Cuéntame más.",
+                    "Gracias por compartir eso conmigo.",
+                    "Estoy procesando tu solicitud...",
+                    "Como IA, me resulta fascinante!"
+                ],
+                fr: [
+                    "Je comprends ce que vous dites!",
+                    "C'est intéressant! Dis-m'en plus.",
+                    "Merci de partager cela avec moi.",
+                    "Je traite votre demande...",
+                    "En tant qu'IA, je trouve cela fascinant!"
+                ],
+                de: [
+                    "Ich verstehe, was du sagst!",
+                    "Das ist interessant! Erzähl mir mehr.",
+                    "Danke, dass du das mit mir geteilt hast.",
+                    "Ich verarbeite deine Anfrage...",
+                    "Als KI finde ich das faszinierend!"
+                ],
+                it: [
+                    "Capisco quello che stai dicendo!",
+                    "Questo è interessante! Dimmi di più.",
+                    "Grazie per aver condiviso questo con me.",
+                    "Sto elaborando la tua richiesta...",
+                    "Come IA, trovo questo affascinante!"
+                ],
+                pt: [
+                    "Entendo o que você está dizendo!",
+                    "Isso é interessante! Conte-me mais.",
+                    "Obrigado por compartilhar isso comigo.",
+                    "Estou processando sua solicitação...",
+                    "Como IA, acho isso fascinante!"
+                ],
+                ru: [
+                    "Я понимаю, что вы говорите!",
+                    "Это интересно! Расскажи мне больше.",
+                    "Спасибо, что поделились этим со мной.",
+                    "Я обрабатываю ваш запрос...",
+                    "Как ИИ, я нахожу это увлекательным!"
+                ],
+                ja: [
+                    "あなたが言っていることが分かります！",
+                    "それは面白いです！もっと教えてください。",
+                    "それを私と共有してくれてありがとう。",
+                    "あなたのリクエストを処理しています...",
+                    "AIとして、それは魅力的だと思います！"
+                ],
+                ko: [
+                    "당신이 말하는 것을 이해합니다!",
+                    "흥미로워요! 더 이야기해 주세요.",
+                    "그것을 나와 공유해 주셔서 감사합니다.",
+                    "요청을 처리하고 있습니다...",
+                    "AI로서, 그것은 매력적이라고 생각합니다!"
+                ],
+                zh: [
+                    "我明白你在说什么！",
+                    "这很有趣！告诉我更多。",
+                    "谢谢你与我分享这个。",
+                    "我正在处理您的请求...",
+                    "作为人工智能，我觉得这很迷人！"
+                ],
+                ar: [
+                    "أفهم ما تقوله!",
+                    "هذا مثير للاهتمام! أخبرني المزيد.",
+                    "شكرا لمشاركتك هذا معي.",
+                    "أنا أقوم بمعالجة طلبك...",
+                    "بصفتي ذكاءً اصطناعيًا ، أجد هذا رائعًا!"
+                ],
+                hi: [
+                    "मैं समझता हूं कि आप क्या कह रहे हैं!",
+                    "यह दिलचस्प है! मुझे और बताओ।",
+                    "इसे मेरे साथ साझा करने के लिए धन्यवाद।",
+                    "मैं आपके अनुरोध को संसाधित कर रहा हूं...",
+                    "एक एआई के रूप में, मुझे यह आकर्षक लगता है!"
+                ],
+                tl: [
+                    "Naiintindihan ko ang sinasabi mo!",
+                    "Interesante 'yan! Sabihin mo pa sa akin ang iba.",
+                    "Salamat sa pagbabahagi nito sa akin.",
+                    "Proseso ko ang iyong hiling...",
+                    "Bilang isang AI, nakakatuwa ito!"
+                ]
+            };
+            
+            const langResponses = responses[currentLanguage] || responses.en;
+            return langResponses[Math.floor(Math.random() * langResponses.length)];
+        }
+        
+        // Get welcome message
+        function getWelcomeMessage() {
+            const welcomeMessages = {
+                en: "Hello! I'm your multilingual AI assistant. How can I help you today?",
+                es: "¡Hola! Soy tu asistente de IA multilingüe. ¿Cómo puedo ayudarte hoy?",
+                fr: "Bonjour! Je suis votre assistant IA multilingue. Comment puis-je vous aider aujourd'hui?",
+                de: "Hallo! Ich bin Ihr mehrsprachiger KI-Assistent. Wie kann ich Ihnen heute helfen?",
+                it: "Ciao! Sono il tuo assistente IA multilingue. Come posso aiutarti oggi?",
+                pt: "Olá! Sou seu assistente de IA multilíngue. Como posso ajudá-lo hoje?",
+                ru: "Привет! Я ваш многоязычный помощник ИИ. Чем я могу вам помочь сегодня?",
+                ja: "こんにちは！私はあなたの多言語AIアシスタントです。今日はどのようにお手伝いできますか？",
+                ko: "안녕하세요! 저는 다국어 AI 어시스턴트입니다. 오늘 어떻게 도와 드릴까요?",
+                zh: "你好！我是您的多语言AI助手。今天我能为您提供什么帮助？",
+                ar: "مرحبا! أنا مساعد الذكاء الاصطناعي متعدد اللغات الخاص بك. كيف يمكنني مساعدتك اليوم؟",
+                hi: "नमस्ते! मैं आपका बहुभाषी AI सहायक हूं। मैं आज आपकी कैसे मदद कर सकता हूं?",
+                tl: "Kumusta! Ako ang iyong multilingguhang AI assistant. Paano kita matutulungan ngayon?"
+            };
+            
+            return welcomeMessages[currentLanguage] || welcomeMessages.en;
+        }
+        
+        // Increment jowas counter
+        function incrementJowas() {
+            jowas++;
+            updateJowasCounter();
+        }
+        
+        // Speak last AI message
+        function speakLastAIMessage() {
+            const aiMessages = document.querySelectorAll('.ai-message');
+            if (aiMessages.length === 0) return;
+            
+            const lastMessage = aiMessages[aiMessages.length - 1];
+            const text = lastMessage.textContent.trim();
+            
+            speakText(text, "AI message");
+        }
+        
+        // Speak selected user message
+        function speakSelectedUserMessage() {
+            if (!selectedUserMessage) return;
+            
+            const text = selectedUserMessage.textContent.trim();
+            speakText(text, "Your message");
+            
+            // Clear selection after speaking
+            selectedUserMessage.classList.remove('selected');
+            selectedUserMessage = null;
+        }
+        
+        // Speak text with voice indicator
+        function speakText(text, type) {
+            if ('speechSynthesis' in window) {
+                // Show voice indicator
+                voiceIndicator.style.display = 'block';
+                voiceIndicator.querySelector('p').textContent = `${type} being spoken...`;
+                
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.lang = currentLanguage;
+                
+                utterance.onend = () => {
+                    // Hide voice indicator when done
+                    voiceIndicator.style.display = 'none';
+                };
+                
+                speechSynthesis.speak(utterance);
+                showNotification(`Speaking ${type.toLowerCase()}...`);
+            } else {
+                showNotification("Speech synthesis not supported in your browser");
+            }
+        }
+        
+        // Show notification
+        function showNotification(message) {
+            notification.textContent = message;
+            notification.style.display = 'block';
+            
+            setTimeout(() => {
+                notification.style.display = 'none';
+            }, 3000);
+        }
+        
+        // Initialize the app when DOM is fully loaded
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
